@@ -36,6 +36,16 @@ if (version === current) {
 if (version === '1.48.2') projects.push(installed('chrome-mv2'));
 if (['1.55.1', '1.64.1'].includes(version)) projects.push(installed('chrome-mv3'));
 
+for (const project of projects) {
+  const { target, installed } = project.metadata;
+  const currentFirefox = version === current && project.use.browserName === 'firefox';
+  if (
+    currentFirefox ||
+    (installed && (target === 'chrome-mv2' || (target === 'chrome-mv3' && version === current)))
+  ) {
+    project.testMatch.push('**/drm.spec.js');
+  }
+}
 module.exports = {
   testDir: './specs',
   projects: projects.filter(

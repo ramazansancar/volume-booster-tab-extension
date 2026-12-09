@@ -43,18 +43,26 @@ async function startSite(target) {
     const url = new URL(req.url, 'http://localhost').pathname;
     if (url === '/player') {
       res.writeHead(200, { 'Content-Type': 'text/html' }).end(player);
-    } else if (url === '/tone.wav') {
+    } else if (url === '/protected') {
+      res
+        .writeHead(200, { 'Content-Type': 'text/html' })
+        .end(
+          '<!doctype html><title>Clear Key player</title><audio loop muted></audio><button onclick="document.querySelector(\'audio\').play()">Play</button>',
+        );
+    } else if (url === '/tone.wav' || url === '/clearkey.webm') {
+      const encrypted = url === '/clearkey.webm';
+      const media = encrypted ? fs.readFileSync(path.join(__dirname, 'media/clearkey.webm')) : tone;
       const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
       const from = range ? Number(range[1]) : 0;
-      const to = Math.min(Number(range?.[2] || tone.length - 1), tone.length - 1);
+      const to = Math.min(Number(range?.[2] || media.length - 1), media.length - 1);
       if (from > to) return res.writeHead(416).end();
       const headers = {
-        'Content-Type': 'audio/wav',
+        'Content-Type': encrypted ? 'audio/webm' : 'audio/wav',
         'Accept-Ranges': 'bytes',
         'Content-Length': to - from + 1,
       };
-      if (range) headers['Content-Range'] = 'bytes ' + from + '-' + to + '/' + tone.length;
-      res.writeHead(range ? 206 : 200, headers).end(tone.subarray(from, to + 1));
+      if (range) headers['Content-Range'] = 'bytes ' + from + '-' + to + '/' + media.length;
+      res.writeHead(range ? 206 : 200, headers).end(media.subarray(from, to + 1));
     } else if (
       /^\/(options\/(index\.html|options\.(css|js))|popup\/(index\.html|popup\.(css|js))|_locales\/[a-zA-Z_]+\/messages\.json)$/.test(
         url,
