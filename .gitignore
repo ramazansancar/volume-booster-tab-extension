@@ -18,6 +18,8 @@ yarn-error.log*
 !.vscode/launch.json
 .idea/
 coverage/
+e2e/playwright-report/
+e2e/test-results/
 .eslintcache
 
 # Working directory for the screenshot generator

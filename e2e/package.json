@@ -1,0 +1,22 @@
+{
+  "name": "volume-booster-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "node runner.cjs test",
+    "browsers": "node runner.cjs install",
+    "report": "node runner.cjs show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "playwright-1.22.2": "npm:@playwright/test@1.22.2",
+    "playwright-1.29.2": "npm:@playwright/test@1.29.2",
+    "playwright-1.31.2": "npm:@playwright/test@1.31.2",
+    "playwright-1.37.1": "npm:@playwright/test@1.37.1",
+    "playwright-1.46.1": "npm:@playwright/test@1.46.1",
+    "playwright-1.48.2": "npm:@playwright/test@1.48.2",
+    "playwright-1.54.2": "npm:@playwright/test@1.54.2",
+    "playwright-1.55.1": "npm:@playwright/test@1.55.1",
+    "playwright-1.62.0": "npm:@playwright/test@1.62.0",
+    "playwright-1.64.1": "npm:@playwright/test@1.64.1"
+  }
+}
