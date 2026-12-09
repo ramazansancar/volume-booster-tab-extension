@@ -46,6 +46,14 @@ for (const project of projects) {
     project.testMatch.push('**/drm.spec.js');
   }
 }
+if (version === current && process.env.E2E_LIVE_PLAYERS === '1') {
+  projects.push({
+    ...installed('chrome-mv3'),
+    name: 'live-players',
+    testMatch: ['**/live.spec.js'],
+  });
+}
+
 module.exports = {
   testDir: './specs',
   projects: projects.filter(
