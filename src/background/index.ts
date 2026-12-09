@@ -230,6 +230,8 @@ async function handleUiMessage(message: UiToBackgroundMessage): Promise<unknown>
   switch (message.type) {
     case 'ui:get-tab-state': {
       const state = await stateFor(message.tabId);
+      // The popup can open before the asynchronous navigation listener finishes.
+      await followOrigin(state, await tabOrigin(message.tabId));
       return { state, preferences: prefs } satisfies TabStateResponse;
     }
 
@@ -325,12 +327,13 @@ async function handleUiMessage(message: UiToBackgroundMessage): Promise<unknown>
       return prefs;
 
     case 'ui:set-preferences': {
-      cachedPreferences = await savePreferences(message.preferences);
+      const updated = await savePreferences(message.preferences);
+      cachedPreferences = updated;
 
       // Switching the fallback off has to release the streams it is already
       // holding, or the capture indicator stays lit on tabs the user has just
       // told the extension to leave alone.
-      if (!cachedPreferences.tabCaptureFallback) {
+      if (!updated.tabCaptureFallback) {
         await stopAllCaptures();
         for (const [tabId, state] of registry.entries()) {
           if (state.pathway === 'tab-capture') {
@@ -345,7 +348,7 @@ async function handleUiMessage(message: UiToBackgroundMessage): Promise<unknown>
 
       // A lowered ceiling has to be enforced on tabs that are already above it.
       for (const [tabId, state] of registry.entries()) {
-        const clamped = mergeSettings(state.settings, {}, cachedPreferences.maxGain);
+        const clamped = mergeSettings(state.settings, {}, updated.maxGain);
         if (clamped.gain !== state.settings.gain) {
           state.settings = clamped;
           registry.updateSettings(tabId, clamped);
@@ -354,7 +357,7 @@ async function handleUiMessage(message: UiToBackgroundMessage): Promise<unknown>
           await applyToTab(state);
         }
       }
-      return cachedPreferences;
+      return updated;
     }
 
     case 'ui:update-origin': {
