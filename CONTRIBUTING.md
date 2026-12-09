@@ -25,7 +25,7 @@ Then load `dist/chrome-mv3` unpacked in Chrome (`chrome://extensions` → Develo
 
 ## Before you open a PR
 
-Run the same three checks CI runs:
+Run the source checks:
 
 ```bash
 pnpm run typecheck
@@ -33,7 +33,7 @@ pnpm test
 pnpm run lint
 ```
 
-If all three pass locally, CI will pass too.
+The browser suite has a separate pnpm package. See [browser test setup and coverage](e2e/README.md).
 
 ---
 
