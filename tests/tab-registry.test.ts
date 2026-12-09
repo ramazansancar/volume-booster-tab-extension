@@ -36,6 +36,15 @@ describe('TabRegistry', () => {
     expect(prefs.defaults.equalizer[0]).toBe(0);
   });
 
+  it('resets to a copy of the selected defaults, including the equalizer', () => {
+    const registry = new TabRegistry();
+    registry.ensure(1, prefs, 'https://radio.example');
+    const defaults = { ...neutralSettings(), gain: 2, equalizer: [3, 1, 0, 0, 0, 0] };
+    const state = registry.reset(1, { ...prefs, defaults, defaultPersistence: 'origin' });
+    expect(state).toMatchObject({ settings: defaults, persistence: 'origin' });
+    expect(state?.settings.equalizer).not.toBe(defaults.equalizer);
+  });
+
   it('forgets a tab when it closes', () => {
     const registry = new TabRegistry();
     registry.ensure(1, prefs, 'https://a.example');

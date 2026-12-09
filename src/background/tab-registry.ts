@@ -1,4 +1,4 @@
-import { neutralSettings, cloneSettings } from '@/lib/defaults';
+import { cloneSettings } from '@/lib/defaults';
 import type {
   AudioPathway,
   AudioSettings,
@@ -199,7 +199,7 @@ export class TabRegistry {
   reset(tabId: number, preferences: GlobalPreferences): TabState | undefined {
     const state = this.tabs.get(tabId);
     if (!state) return undefined;
-    state.settings = neutralSettings();
+    state.settings = cloneSettings(preferences.defaults);
     state.persistence = preferences.defaultPersistence;
     return state;
   }
