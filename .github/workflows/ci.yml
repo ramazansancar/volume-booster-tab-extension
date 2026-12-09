@@ -5,105 +5,185 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      live_players:
+        description: Also test public YouTube, Twitch and Kick playback
+        type: boolean
+        default: false
+      youtube_video:
+        description: YouTube video ID for the live test
+        default: aqz-KE-bpKQ
+      twitch_channel:
+        description: Twitch channel for the live test
+        default: dashducks
+      kick_channel:
+        description: Kick channel for the live test
+        default: 24-7-music
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify:
     name: Typecheck, test and build
     runs-on: ubuntu-latest
-
+    outputs:
+      playwright: ${{ steps.runners.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v6
         with:
           version: 10
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Test
-        run: pnpm test
-
-      - name: Lint
-        run: pnpm run lint
-
-      # Generated assets are committed, so a mismatch means someone edited a
-      # generated file by hand instead of the source table.
-      - name: Verify generated locales and icons are current
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            e2e/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm lint
+      - run: pnpm exec eslint e2e --ext .js,.cjs
+      - name: Build all seven targets and verify generated assets
         run: |
-          pnpm run locales
-          pnpm run icons
-          git diff --exit-code public/ || {
-            echo "::error::public/ is out of date. Run 'pnpm run locales' and 'pnpm run icons' and commit the result."
-            exit 1
-          }
-
-      - name: Build every target
-        run: pnpm run build
-
-      - name: Check each target produced a manifest
-        run: |
+          pnpm build
+          pnpm icons
+          git diff --exit-code public/
           for target in chrome-mv3 chrome-mv2 edge-mv3 opera-mv3 firefox-mv2 firefox-mv3 safari-mv3; do
-            test -f "dist/$target/manifest.json" || { echo "::error::missing dist/$target/manifest.json"; exit 1; }
             node -e "JSON.parse(require('fs').readFileSync('dist/$target/manifest.json','utf8'))"
-            echo "ok: $target"
           done
-
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@v7
         with:
           name: extension-builds
           path: dist/
           retention-days: 14
 
-  amo-validate:
-    name: Validate Firefox builds against AMO rules
-    runs-on: ubuntu-latest
+      # tar preserves pnpm's relative symlinks across runners and containers.
+      - name: Prepare test dependencies once
+        id: runners
+        run: |
+          pnpm --dir e2e install --ignore-workspace --frozen-lockfile --ignore-scripts
+          echo "version=$(node -p "require('./e2e/node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+          tar -czf "$RUNNER_TEMP/e2e-deps.tgz" -C e2e node_modules
+          tar -czf "$RUNNER_TEMP/root-deps.tgz" node_modules
+      - uses: actions/upload-artifact@v7
+        with:
+          name: browser-dependencies
+          path: ${{ runner.temp }}/e2e-deps.tgz
+          compression-level: 0
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: validation-dependencies
+          path: ${{ runner.temp }}/root-deps.tgz
+          compression-level: 0
+          retention-days: 1
 
+  e2e:
+    name: ${{ matrix.name }} (PW ${{ matrix.playwright || needs.verify.outputs.playwright }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The default runner follows the separate e2e lockfile.
+          - name: Current · Chromium 159 · Firefox 159 · WebKit 27.2
+          - name: Chromium 156 · Firefox 157 · WebKit 27.2
+            playwright: '1.64.1'
+          - name: Chromium 151 · Firefox 153 (ESR generation) · WebKit 26.5
+            playwright: '1.62.0'
+          - name: Chromium 140 (MV3 only) · Firefox 141 · WebKit 26.0
+            playwright: '1.55.1'
+          - name: Chromium 139 · Firefox 140 (ESR generation) · WebKit 26.0
+            playwright: '1.54.2'
+          - name: Chromium 130 (installed MV2) · Firefox 131 · WebKit 18.0
+            playwright: '1.48.2'
+          - name: Chromium 128 · Firefox 128 (ESR generation) · WebKit 18.0
+            playwright: '1.46.1'
+          - name: Chromium 116 · Firefox 115 (ESR generation) · WebKit 17.0
+            playwright: '1.37.1'
+            image: jammy
+          - name: Chromium 111 · Firefox 109 (first MV3) · WebKit 16.4
+            playwright: '1.31.2'
+            image: jammy
+          - name: Chromium 109 · Firefox 107 (MV2) · WebKit 16.4
+            playwright: '1.29.2'
+            image: jammy
+          - name: Chromium 102 · Firefox 99 (MV2)
+            playwright: '1.22.2'
+            image: focal
+    container:
+      image: mcr.microsoft.com/playwright:v${{ matrix.playwright || needs.verify.outputs.playwright }}-${{ matrix.image || 'noble' }}
+      options: --user 1001 --ipc=host
+    env:
+      E2E_PLAYWRIGHT_VERSION: ${{ matrix.playwright || needs.verify.outputs.playwright }}
+      E2E_LIVE_PLAYERS: ${{ inputs.live_players && !matrix.playwright && '1' || '0' }}
+      E2E_YOUTUBE_VIDEO: ${{ inputs.youtube_video }}
+      E2E_TWITCH_CHANNEL: ${{ inputs.twitch_channel }}
+      E2E_KICK_CHANNEL: ${{ inputs.kick_channel }}
     steps:
       - uses: actions/checkout@v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          version: 10
-
-      - name: Set up Node
-        uses: actions/setup-node@v7
+          node-version: 22
+      - uses: actions/download-artifact@v7
         with:
-          node-version: 20
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build Firefox targets
-        run: node scripts/build.mjs --target=firefox-mv2,firefox-mv3
-
-      # addons-linter runs the same checks addons.mozilla.org runs on upload,
-      # so a submission-blocking error is caught here rather than after a failed
-      # upload. Warnings are expected: the default strict_min_version predates
-      # data_collection_permissions on purpose, to keep Firefox ESR supported.
-      - name: Lint firefox-mv2
-        run: pnpm exec addons-linter dist/firefox-mv2
-
-      - name: Lint firefox-mv3
-        run: pnpm exec addons-linter dist/firefox-mv3
-
-      # The warning-free variant must also stay valid, since that is what a
-      # store submission targeting modern Firefox only would upload.
-      - name: Lint with STRICT_DATA_CONSENT_MIN
+          name: extension-builds
+          path: dist
+      - uses: actions/download-artifact@v7
+        with:
+          name: browser-dependencies
+          path: ${{ runner.temp }}
+      - name: Run supported browser and manifest combinations
         run: |
-          STRICT_DATA_CONSENT_MIN=1 node scripts/build.mjs --target=firefox-mv2,firefox-mv3
-          pnpm exec addons-linter dist/firefox-mv2
-          pnpm exec addons-linter dist/firefox-mv3
+          tar -xzf "$RUNNER_TEMP/e2e-deps.tgz" -C e2e
+          node e2e/runner.cjs test
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: browser-report-${{ env.E2E_PLAYWRIGHT_VERSION }}
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
+  amo-validate:
+    name: Validate Firefox builds against AMO rules
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          name: validation-dependencies
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: extension-builds
+          path: dist
+      - name: Check standard and strict Firefox manifests on the shared build
+        run: |
+          tar -xzf "$RUNNER_TEMP/root-deps.tgz"
+          for target in firefox-mv2 firefox-mv3; do
+            node_modules/.bin/addons-linter "dist/$target"
+            STRICT_DATA_CONSENT_MIN=1 node --input-type=module - "$target" <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { buildManifest } from './scripts/manifest.mjs';
+          const target = process.argv[2];
+          const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+          writeFileSync(`dist/${target}/manifest.json`, JSON.stringify(buildManifest(target, pkg)));
+          JS
+            node_modules/.bin/addons-linter "dist/$target"
+          done
