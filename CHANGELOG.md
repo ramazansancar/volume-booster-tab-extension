@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.5.3] - 2026-12-09
+
+### Fixed
+
+- **Use my defaults** restores the gain, equalizer and persistence mode saved in Settings. **Reset to neutral** still returns the tab to unmodified audio.
+- Opening the popup immediately after navigating shows the current site's settings. This also clears the previous site's controls when navigating to an internal browser page.
+- On older WebKit versions, the equalizer menu now shows the preset that matches the six band gains. Resetting the equalizer selects **Flat**.
+
+### Added
+
+- Browser regression tests cover the packaged controls, audio processing, permissions and encrypted playback with Clear Key. Optional tests check playback on YouTube, Twitch and Kick through changes to gain and bypass.
+
 ## [0.5.2] - 2026-10-05
 
 Untouched pages no longer pay for the extension at all, and the Opera listing is live.
@@ -176,7 +188,8 @@ First public release.
   Opera MV2, Firefox MV3/MV2, Safari MV3.
 - Source package builder for store submissions requiring reproducible builds.
 
-[Unreleased]: https://github.com/ramazansancar/volume-booster-tab-extension/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/ramazansancar/volume-booster-tab-extension/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/ramazansancar/volume-booster-tab-extension/releases/tag/v0.5.3
 [0.5.2]: https://github.com/ramazansancar/volume-booster-tab-extension/releases/tag/v0.5.2
 [0.5.1]: https://github.com/ramazansancar/volume-booster-tab-extension/releases/tag/v0.5.1
 [0.5.0]: https://github.com/ramazansancar/volume-booster-tab-extension/releases/tag/v0.5.0
