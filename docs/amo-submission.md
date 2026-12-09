@@ -7,18 +7,12 @@ Copy-paste material for the addons.mozilla.org submission form. The listing is l
 
 ---
 
-## Version notes (v0.5.2)
-
-The version live on AMO is 0.5.0, so these notes cover the 0.5.1 changes too. Opera-only changes and the Chromium MV2 `lastError` fix do not affect Firefox and are left out.
+## Version notes (v0.5.3)
 
 ```text
-No permission changes. The add-on still requests only "storage" and "webNavigation" alongside its host access.
+"Use my defaults" restores the gain, equalizer and persistence mode saved in Settings. "Reset to neutral" still returns the tab to unmodified audio.
 
-Security: commands from the popup and settings page are accepted only from the add-on's own pages. The background script routed every popup/settings message without checking the sender, and content scripts run in every http(s) frame. Those messages are now dropped unless sender.url is an extension page.
-
-Performance: the content script's MutationObserver and its 3-second fallback re-scan now start only after the user applies a boost to the tab. A page the user never boosts runs neither.
-
-Manifest: homepage_url now points to the GitHub repository, and short_name was removed (browsers fall back to the full name).
+Opening the popup immediately after navigating now shows the current site's controls and settings.
 ```
 
 ---
@@ -46,12 +40,11 @@ HOW TO TEST
 5. Close a tab and reopen the site: the boost is gone. Settings are per-tab
    and temporary unless the user ticks "Remember this site".
 
-NEW SINCE 0.5.0 - no permission changes
-- Popup/settings messages are accepted only from extension pages
-  (sender.url check); content scripts can no longer trigger them.
-- The content script's MutationObserver and 3 s re-scan start only after
-  the user boosts the tab. Untouched pages run neither.
-- manifest: homepage_url added (GitHub repo), short_name removed.
+CHANGES IN 0.5.3
+- Set custom defaults in Settings, change a tab and choose "Use my defaults".
+  The saved gain and EQ return. "Reset to neutral" restores unmodified audio.
+- Navigate to a different site, then immediately open the popup. It reflects
+  the new tab address and the settings for that site.
 
 EXPECTED LIMITATION
 DRM sites (Prime Video, Netflix) are boosted only once playback has started and the player holds its keys: an encrypted element is not routed until the player has attached its MediaKeys, because Firefox refuses setMediaKeys on an element already being captured. If the player later swaps keys on the same element, the boost cannot follow. Cross-origin media without CORS headers cannot be boosted on Firefox at all; the popup reports "This page blocks audio processing" rather than failing silently.
@@ -72,11 +65,11 @@ None. Declared as data_collection_permissions.required = ["none"]. The add-on ma
 SOURCE AND BUILD (Node.js 20 or newer, any OS)
   git clone https://github.com/ramazansancar/volume-booster-tab-extension.git
   cd volume-booster-tab-extension
-  git checkout v0.5.2
-  npm ci
-  npm run package
+  git checkout v0.5.3
+  pnpm install --frozen-lockfile
+  pnpm run package
 
-Uploaded file: dist/firefox-mv2-0.5.2.zip The attached source archive contains BUILD.md at its root with the same steps.
+Uploaded file: dist/firefox-mv2-0.5.3.zip. The attached source archive contains BUILD.md at its root with the same steps.
 
 Bundler is esbuild with its standard minification. No obfuscation, no name mangling beyond esbuild defaults, no code generated from templates. To read the output unminified with inline sourcemaps:
 
@@ -111,12 +104,11 @@ HOW TO TEST
 2. Click the toolbar icon and pick the 300% preset. Volume rises at once;
    the badge shows the level.
 
-NEW SINCE 0.5.0 - no permission changes
-- Popup/settings messages are accepted only from extension pages
-  (sender.url check); content scripts can no longer trigger them.
-- The content script's MutationObserver and 3 s re-scan start only after
-  the user boosts the tab. Untouched pages run neither.
-- manifest: homepage_url added (GitHub repo), short_name removed.
+CHANGES IN 0.5.3
+- Set custom defaults in Settings, change a tab and choose "Use my defaults".
+  The saved gain and EQ return. "Reset to neutral" restores unmodified audio.
+- Navigate to a different site, then immediately open the popup. It reflects
+  the new tab address and the settings for that site.
 
 PERMISSIONS
 - storage       Saves the user's own preferences locally. Nothing else stored.
@@ -134,11 +126,11 @@ None. Declared as data_collection_permissions.required = ["none"]. No network re
 SOURCE AND BUILD (Node.js 20+, any OS)
   git clone https://github.com/ramazansancar/volume-booster-tab-extension.git
   cd volume-booster-tab-extension
-  git checkout v0.5.2
-  npm ci
-  npm run package
+  git checkout v0.5.3
+  pnpm install --frozen-lockfile
+  pnpm run package
 
-Uploaded file: dist/firefox-mv2-0.5.2.zip. BUILD.md at the root of the source archive repeats these steps.
+Uploaded file: dist/firefox-mv2-0.5.3.zip. BUILD.md at the root of the source archive repeats these steps.
 
 esbuild with standard minification; no obfuscation. Unminified output:
   node scripts/build.mjs --target=firefox-mv2 --dev

@@ -133,21 +133,13 @@ Opera rejects the submission with `Detailed description missing for <language>` 
 ### Changelog (`en-US`)
 
 ```text
-Now built on Manifest V3.
-
-The tab-capture fallback is available in Opera. On pages whose audio cannot be read directly, such as cross-origin media served without CORS headers, a "Try tab capture" button appears in the popup and routes the tab's audio through the extension instead.
-
-Commands from the popup and settings page are now accepted only from the extension's own pages, never from a script running inside a website.
+“Use my defaults” restores your saved volume and equalizer settings. Open the popup just after switching sites and it shows the controls for the current site.
 ```
 
 ### Changelog (`tr`)
 
 ```text
-Artık Manifest V3 üzerine kurulu.
-
-Sekme yakalama yedeği Opera'da da kullanılabiliyor. Sesi doğrudan okunamayan sayfalarda - CORS başlığı olmadan sunulan farklı kaynaklı medya gibi - açılır pencerede "Sekme yakalamayı dene" düğmesi çıkıyor ve sekmenin sesi eklenti üzerinden geçiriliyor.
-
-Açılır pencere ve ayarlar sayfasından gelen komutlar artık yalnızca eklentinin kendi sayfalarından kabul ediliyor; bir web sitesinin içinde çalışan betikten asla.
+Açılır pencereden varsayılanlarınıza döndüğünüzde kayıtlı ses seviyesi ve ekolayzır ayarlarınız geri yüklenir. Başka bir siteye geçer geçmez açılır pencereyi açtığınızda o sitenin denetimlerini görürsünüz.
 ```
 
 Keep both in step with [`CHANGELOG.md`](../CHANGELOG.md) on each release: this is user-facing copy, so it says what changed for a user rather than which functions moved.
@@ -280,8 +272,8 @@ These fields are on the **version** page, not the listing form, and none has a C
 > before submitting, or the link 404s:
 >
 > ```bash
-> git tag v0.5.1
-> git push origin v0.5.1
+> git tag v0.5.3
+> git push origin v0.5.3
 > ```
 
 The moderator field is required here rather than optional: the package is minified by esbuild, which is exactly the case the form calls out.
@@ -295,12 +287,12 @@ The moderator field is required here rather than optional: the package is minifi
 
 2. Tools:
    - Node.js 20.x or newer
-   - pnpm 9.x  (npm and yarn also work; pnpm is what the lockfile targets)
+   - pnpm 10.x
 
 3. Steps:
    git clone https://github.com/ramazansancar/volume-booster-tab-extension
    cd volume-booster-tab-extension
-   git checkout v0.5.1
+   git checkout v0.5.3
    pnpm install --frozen-lockfile
    pnpm run build:opera
 
