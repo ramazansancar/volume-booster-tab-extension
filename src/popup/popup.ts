@@ -373,7 +373,10 @@ function buildPresetOptions(userPresets: EqPreset[]): void {
 function renderPresetSelection(): void {
   if (!settings || !preferences) return;
   const match = matchPreset(settings.equalizer, preferences.userPresets);
-  dom.preset.value = match?.id ?? CUSTOM_PRESET;
+  const value = match?.id ?? CUSTOM_PRESET;
+  // Older WebKit counts the optgroup heading when assigning select.value.
+  const option = Array.from(dom.preset.options).find((entry) => entry.value === value);
+  if (option) option.selected = true;
 }
 
 /* -------------------------------------------------------------------------- */
