@@ -38,6 +38,8 @@ const EXCLUDED_DIRS = new Set([
   '.git',
   '.github/workflows/.cache',
   'coverage',
+  'e2e/playwright-report',
+  'e2e/test-results',
   '.vscode',
   '.idea',
   'build',
@@ -78,7 +80,7 @@ Source for **${pkg.name} ${pkg.version}**, submitted to addons.mozilla.org.
 | --- | --- |
 | Operating system | Any of Linux, macOS or Windows. No platform-specific steps; the build was produced on Windows 10 and is reproducible on Linux. |
 | Node.js | 20 or newer (tested on ${process.version}) |
-| Package manager | npm 10+ (ships with Node 20), or pnpm 10+ / yarn - any of the three works |
+| Package manager | pnpm 10, as used by CI with the included pnpm lockfile |
 
 No compiler toolchain, native modules or system libraries are required. Every
 dependency is a pure JavaScript devDependency installed from the public npm
@@ -89,10 +91,10 @@ runtime dependencies.
 
 \`\`\`bash
 # 1. Install the build dependencies (exact versions from the lockfile)
-npm ci        # or: pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile
 
 # 2. Build every target and produce the store archives
-npm run package
+pnpm run package
 \`\`\`
 
 That single command runs the full pipeline. The submitted file is:
